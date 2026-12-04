@@ -2,6 +2,7 @@ import { GlassBadge, type GlassBadgeTone } from '@/components/glass/glass-data-d
 
 const STATUS_TONE_MAP: Record<string, GlassBadgeTone> = {
   active: 'success',
+  ready: 'success',
   success: 'success',
   completed: 'success',
   ok: 'success',
@@ -31,6 +32,8 @@ const STATUS_TONE_MAP: Record<string, GlassBadgeTone> = {
   disabled: 'neutral',
   pending: 'neutral',
   skipped: 'neutral',
+  compensated: 'neutral',
+  compensate_failed: 'destructive',
 }
 
 const PULSING_STATUSES = new Set([

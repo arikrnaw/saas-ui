@@ -7,6 +7,7 @@ import {
   ArrowRightLeft,
   CreditCard,
   Database,
+  DatabaseBackup,
   Eye,
   FileText,
   KeyRound,
@@ -53,13 +54,20 @@ import { GlassCopyField } from '@/components/glass/glass-advanced-inputs'
 import { Label } from '@/components/ui/primitives'
 import { formatDate } from '@/lib/utils'
 import type { SubscriptionItem, SubscriptionStatus } from '@/types/api'
+import { ClientBackupsTab } from '@/features/backups/ClientBackupsTab'
+import { CreateBackupDialog } from '@/features/backups/CreateBackupDialog'
+import { BACKUP_CLIENT_STATUSES } from '@/features/backups/backup-utils'
 
 export function ClientDetailPage() {
   const { id = '' } = useParams()
   const qc = useQueryClient()
   const currentUser = useAuthStore((s) => s.user)
   const isSuperadmin = currentUser?.role === 'superadmin'
+  const canWrite = currentUser?.role !== 'viewer'
   const { tx } = useI18n()
+
+  const [tab, setTab] = useState('database')
+  const [backupOpen, setBackupOpen] = useState(false)
 
   const [moveOpen, setMoveOpen] = useState(false)
   const [targetClusterId, setTargetClusterId] = useState('')
@@ -238,6 +246,7 @@ export function ClientDetailPage() {
   }
 
   const canToggleStatus = client.status === 'active' || client.status === 'suspended'
+  const canBackup = canWrite && BACKUP_CLIENT_STATUSES.includes(client.status)
 
   return (
     <div className="space-y-6">
@@ -318,7 +327,7 @@ export function ClientDetailPage() {
         }
       />
 
-      <GlassTabs defaultValue="database" className="w-full">
+      <GlassTabs value={tab} onValueChange={setTab} className="w-full">
         <GlassTabsList aria-label={tx('Detail klien', 'Client detail')}>
           <GlassTabsTrigger value="database">
             <Database className="h-4 w-4" />
@@ -327,6 +336,10 @@ export function ClientDetailPage() {
           <GlassTabsTrigger value="subscriptions">
             <CreditCard className="h-4 w-4" />
             {tx('Langganan', 'Subscriptions')} ({subscriptions.length})
+          </GlassTabsTrigger>
+          <GlassTabsTrigger value="backups">
+            <DatabaseBackup className="h-4 w-4" />
+            Backups
           </GlassTabsTrigger>
           <GlassTabsTrigger value="jobs">
             <Activity className="h-4 w-4" />
@@ -422,6 +435,11 @@ export function ClientDetailPage() {
                 >
                   <Wrench className="h-3.5 w-3.5 text-[var(--info)]" /> Repair Permissions
                 </GlassButton>
+                {canBackup && (
+                  <GlassButton size="sm" variant="glass" onClick={() => setBackupOpen(true)}>
+                    <DatabaseBackup className="h-3.5 w-3.5 text-[var(--success)]" /> Backup DB
+                  </GlassButton>
+                )}
                 {isSuperadmin && (
                   <GlassButton
                     size="sm"
@@ -634,6 +652,11 @@ export function ClientDetailPage() {
           </GlassPanel>
         </GlassTabsContent>
 
+        {/* Tab: Backups (Nextcloud) & restore ke cluster lain */}
+        <GlassTabsContent value="backups">
+          <ClientBackupsTab client={client} dbName={dbCfg?.db_name} />
+        </GlassTabsContent>
+
         {/* Tab 3: Client Jobs */}
         <GlassTabsContent value="jobs">
           <GlassPanel className="overflow-hidden">
@@ -736,6 +759,15 @@ export function ClientDetailPage() {
           </GlassPanel>
         </GlassTabsContent>
       </GlassTabs>
+
+      <CreateBackupDialog
+        open={backupOpen}
+        onOpenChange={setBackupOpen}
+        clientId={id}
+        clientCode={client.client_code}
+        dbName={dbCfg?.db_name}
+        onCreated={() => setTab('backups')}
+      />
 
       {/* Move Cluster Modal */}
       <GlassDialog open={moveOpen} onOpenChange={setMoveOpen}>

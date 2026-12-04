@@ -4,6 +4,7 @@ import type {
   AdminUser,
   ApiEnvelope,
   AuditLogItem,
+  BackupAccepted,
   ClientDbSummary,
   ClientItem,
   DbCluster,
@@ -13,7 +14,10 @@ import type {
   MigrationStatusResponse,
   Plan,
   ProvisioningJob,
+  RestoreAccepted,
   SubscriptionItem,
+  TenantBackup,
+  TenantBackupDetail,
 } from '@/types/api'
 
 const ROOT_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:9061/api/v1')
@@ -241,6 +245,46 @@ export const migrationsApi = {
   },
   retryFailed: async (id: string) => {
     const { data } = await apiClient.post(`/migrations/rollouts/${id}/retry-failed`)
+    return data.data
+  },
+}
+
+export const backupsApi = {
+  /** Backup lengkap DB client ke Nextcloud (job `backup`). Aplikasi client tetap berjalan. */
+  create: async (clientId: string, body: { note?: string } = {}) => {
+    const { data } = await apiClient.post<ApiEnvelope<BackupAccepted>>(
+      `/clients/${clientId}/backups`,
+      body,
+    )
+    return data.data
+  },
+  listByClient: async (clientId: string, body: Record<string, unknown> = { page: 1, limit: 20 }) => {
+    const { data } = await apiClient.post<ApiEnvelope<TenantBackup[]>>(
+      `/clients/${clientId}/backups/list`,
+      body,
+    )
+    return data
+  },
+  list: async (body: Record<string, unknown> = { page: 1, limit: 20 }) => {
+    const { data } = await apiClient.post<ApiEnvelope<TenantBackup[]>>('/backups/list', body)
+    return data
+  },
+  detail: async (id: string) => {
+    const { data } = await apiClient.get<ApiEnvelope<TenantBackupDetail>>(`/backups/${id}`)
+    return data.data
+  },
+  /** Pulihkan ke cluster lain (job `restore_backup`); pindah ke DB baru hanya bila tes koneksi lolos */
+  restore: async (id: string, body: { target_cluster_id: string; confirm_client_code: string }) => {
+    const { data } = await apiClient.post<ApiEnvelope<RestoreAccepted>>(
+      `/backups/${id}/restore`,
+      body,
+    )
+    return data.data
+  },
+  remove: async (id: string) => {
+    const { data } = await apiClient.delete<
+      ApiEnvelope<{ id: string; deleted: boolean; file?: { deleted?: boolean; remote_path?: string } | null }>
+    >(`/backups/${id}`, { timeout: 70000 })
     return data.data
   },
 }

@@ -2,6 +2,7 @@ import {
   Activity,
   Building2,
   Database,
+  DatabaseBackup,
   GitBranch,
   LayoutDashboard,
   Package,
@@ -92,6 +93,14 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         description: 'Versi schema logistics-api dan rollout migrasi database',
         descriptionKey: 'nav.migrations.desc',
       },
+      {
+        label: 'Backups',
+        labelKey: 'nav.backups',
+        path: '/backups',
+        icon: DatabaseBackup,
+        description: 'Backup lengkap database tenant di Nextcloud dan restore ke cluster lain',
+        descriptionKey: 'nav.backups.desc',
+      },
     ],
   },
   {
@@ -131,6 +140,7 @@ export const ROUTE_BREADCRUMBS: Record<
   '/plans': { groupKey: 'nav.group.controlPlane', labelKey: 'nav.plans' },
   '/provisioning-jobs': { groupKey: 'nav.group.operations', labelKey: 'nav.provisioning' },
   '/migrations': { groupKey: 'nav.group.operations', labelKey: 'nav.migrations' },
+  '/backups': { groupKey: 'nav.group.operations', labelKey: 'nav.backups' },
   '/admin-users': { groupKey: 'nav.group.administration', labelKey: 'nav.adminUsers' },
   '/settings': { groupKey: 'nav.group.administration', labelKey: 'nav.settings' },
 }

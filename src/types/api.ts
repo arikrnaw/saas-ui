@@ -222,3 +222,85 @@ export interface MigrationRollout {
   created_at: string
   finished_at?: string | null
 }
+
+export type BackupStatus = 'pending' | 'running' | 'ready' | 'failed'
+
+/** Backup lengkap DB tenant (pg_dump) yang disimpan saas-worker di Nextcloud */
+export interface TenantBackup {
+  id: string
+  client_id: string
+  client_code: string
+  client_name: string
+  job_id?: string | null
+  /** Server asal saat backup dibuat (bisa beda dengan cluster client saat ini) */
+  cluster_id?: string | null
+  cluster_name?: string | null
+  cluster_host?: string | null
+  db_name: string
+  status: BackupStatus
+  storage: string
+  remote_path?: string | null
+  file_name: string
+  size_bytes?: number | null
+  sha256?: string | null
+  format: string
+  schema_version?: string | null
+  server_version?: string | null
+  pg_dump_version?: string | null
+  total_rows?: number | null
+  note?: string | null
+  error_message?: string | null
+  started_at?: string | null
+  finished_at?: string | null
+  last_restored_at?: string | null
+  created_at: string
+  created_by?: string | null
+  updated_at?: string
+}
+
+export interface BackupRestoreHistoryItem {
+  job_id: string
+  status: string
+  source_cluster_id?: string | null
+  target_cluster_id?: string | null
+  failed_step?: string | null
+  error_message?: string | null
+  requested_by?: string | null
+  queued_at: string
+  finished_at?: string | null
+}
+
+export interface TenantBackupDetail extends TenantBackup {
+  /** Jumlah baris per tabel dari snapshot yang sama dengan pg_dump */
+  table_counts?: Record<string, number> | null
+  backup_job?: {
+    id: string
+    status: string
+    failed_step?: string | null
+    error_message?: string | null
+    queued_at: string
+    finished_at?: string | null
+  } | null
+  restores: BackupRestoreHistoryItem[]
+}
+
+export interface BackupAccepted {
+  client_id: string
+  backup_id: string
+  file_name: string
+  job_id: string
+  job_type: 'backup'
+  job_status: string
+}
+
+export interface RestoreAccepted {
+  client_id: string
+  job_id: string
+  job_type: 'restore_backup'
+  job_status: string
+  backup_id: string
+  backup_created_at: string
+  source_cluster_id: string
+  target_cluster: { id: string; name: string }
+  warning?: string
+}

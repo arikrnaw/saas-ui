@@ -20,7 +20,53 @@ import {
 } from '@/components/glass/glass-drawer'
 import { GlassConfirmDialog } from '@/components/glass/glass-confirm-dialog'
 import { GlassEmptyState, GlassSkeleton } from '@/components/glass/glass-data-display'
+import { GlassCopyField } from '@/components/glass/glass-advanced-inputs'
 import { formatDate } from '@/lib/utils'
+import type { ProvisioningStep } from '@/types/api'
+
+const hasContent = (v: unknown) =>
+  v !== null && v !== undefined && !(typeof v === 'object' && Object.keys(v as object).length === 0)
+
+/** SQL pembersihan database lama dari hasil move_finalize / restore_finalize */
+const cleanupSqlOf = (step: ProvisioningStep): string | null => {
+  const body = step.response_body as { cleanup_sql_on_source?: unknown } | null | undefined
+  const sql = body?.cleanup_sql_on_source
+  return Array.isArray(sql) && sql.length ? sql.join(' ') : null
+}
+
+/** Detail teknis step: error_detail (mis. hasil tiap pengecekan restore_test_connection) & response_body */
+function StepDetail({ step }: { step: ProvisioningStep }) {
+  const { tx } = useI18n()
+  const cleanupSql = cleanupSqlOf(step)
+  const showError = step.status === 'failed' && hasContent(step.error_detail)
+  const showBody = hasContent(step.response_body)
+  if (!cleanupSql && !showError && !showBody) return null
+  return (
+    <div className="space-y-2 pl-6">
+      {cleanupSql && (
+        <div className="space-y-1">
+          <p className="text-[11px] text-[var(--muted-foreground)]">
+            {tx(
+              'Database lama dibiarkan sebagai cadangan. Jalankan SQL ini di server lama bila sudah yakin:',
+              'The old database is kept as a fallback. Run this SQL on the old server once you are sure:',
+            )}
+          </p>
+          <GlassCopyField value={cleanupSql} copyMessage={tx('SQL disalin', 'SQL copied')} />
+        </div>
+      )}
+      {(showError || showBody) && (
+        <details className="group">
+          <summary className="cursor-pointer text-[11px] font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            {tx('Detail teknis', 'Technical details')}
+          </summary>
+          <pre className="mt-1.5 max-h-60 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 font-mono text-[10.5px] leading-relaxed text-[var(--foreground)]">
+            {JSON.stringify(showError ? step.error_detail : step.response_body, null, 2)}
+          </pre>
+        </details>
+      )}
+    </div>
+  )
+}
 
 export function ProvisioningJobsPage() {
   const qc = useQueryClient()
@@ -266,6 +312,7 @@ export function ProvisioningJobsPage() {
                           {step.error_message}
                         </div>
                       )}
+                      <StepDetail step={step} />
                     </div>
                   ))}
                 </div>
