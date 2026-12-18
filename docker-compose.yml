@@ -1,0 +1,13 @@
+services:
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:9061/api/v1}
+        VITE_APP_NAME: ${VITE_APP_NAME:-saas-api Control Plane}
+    container_name: ${UI_CONTAINER_NAME:-saas-ui}
+    ports:
+      # Port privat: hanya listen di localhost VPS (akses publik lewat reverse proxy Nginx)
+      - "127.0.0.1:${UI_HOST_PORT:-5176}:80"
+    restart: unless-stopped
